@@ -309,10 +309,8 @@ export function Puzzle() {
 
   return (
     <div>
-      {/* The board shrinks on short screens so the whole home page fits without scrolling. */}
       <div
-        className={`mx-auto aspect-square ${status === "wrong" ? "nudge" : ""}`}
-        style={{ width: "min(100%, max(13rem, 100svh - 16.75rem))" }}
+        className={`aspect-square w-full ${status === "wrong" ? "nudge" : ""}`}
       >
         <Chessboard
           options={{
@@ -356,18 +354,16 @@ export function Puzzle() {
         />
       </div>
 
-      <p className="mt-3 min-h-[1.65em] text-[1.1rem] leading-relaxed" aria-live="polite">
-        {message}
-      </p>
-
-      <div className="mt-3 flex flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-muted">
+      {/* Actions on the left, puzzle counter pinned to the right so it never moves. */}
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[1.1rem] leading-normal text-muted">
+        <div className="flex gap-x-4">
           {done ? (
             <>
               <button className="link" onClick={() => go(1)}>
-                next puzzle
+                next
               </button>
               <button className="link" onClick={() => p && load(p)}>
-                try again
+                retry
               </button>
             </>
           ) : (
@@ -380,12 +376,13 @@ export function Puzzle() {
               </button>
             </>
           )}
+        </div>
         {puzzles && (
-          <div className="flex items-baseline gap-x-2 tabular-nums">
+          <div className="ml-auto flex items-baseline gap-x-1 tabular-nums">
             <button onClick={() => go(-1)} className="px-1 transition-colors hover:text-accent" aria-label="Previous puzzle">
               ←
             </button>
-            <span className="text-faint">
+            <span className="inline-block min-w-[4.6em] text-center text-faint">
               {idx + 1} of {puzzles.length}
             </span>
             <button onClick={() => go(1)} className="px-1 transition-colors hover:text-accent" aria-label="Next puzzle">
@@ -394,6 +391,10 @@ export function Puzzle() {
           </div>
         )}
       </div>
+
+      <p className="mt-3 min-h-[1.5em] text-[1.1rem] leading-normal" aria-live="polite">
+        {message}
+      </p>
     </div>
   );
 }
