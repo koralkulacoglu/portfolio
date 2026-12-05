@@ -94,7 +94,7 @@ export const projects: Project[] = [
   {
     name: "Chess Puzzle Maker",
     stack: "Python · Stockfish",
-    line: "Mines my own games for the puzzles on this page",
+    line: "Mines my own games for the puzzles on my home page",
     code: "https://github.com/koralkulacoglu/chess-puzzle-maker",
   },
   {

@@ -109,15 +109,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const readme = p.code ? await fetchReadme(p.code) : null;
 
   return (
-    <div className="mx-auto max-w-[760px] px-5 pt-12 pb-16 sm:px-8 sm:pt-16">
-      <Link href="/#projects" className="link font-mono text-[12px] text-muted">
-        ← back
+    <div className="mx-auto w-full max-w-[36rem] px-5 pt-10 pb-16 sm:px-8 sm:pt-14">
+      <Link href="/projects" className="link text-muted">
+        projects
       </Link>
 
-      <header className="mt-10 border-b border-rule pb-6">
-        <h1 className="text-[2.2rem] leading-tight sm:text-[2.6rem]">{p.name}</h1>
-        <p className="mt-3 text-[1.1rem] text-muted">{p.line}</p>
-        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[12px]">
+      <header className="mt-8 border-b border-rule pb-6">
+        <h1 className="text-[2.4rem] leading-tight tracking-[-0.01em]">{p.name}</h1>
+        <p className="mt-2 text-[1.15rem] text-muted">{p.line}</p>
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
           <span className="text-faint">{p.stack}</span>
           {p.code && (
             <a href={p.code} target="_blank" rel="noreferrer" className="link">
