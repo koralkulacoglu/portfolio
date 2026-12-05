@@ -34,6 +34,13 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    name: "nanoInfer",
+    stack: "Python · PyTorch",
+    line: "LLM inference built from scratch",
+    image: "/nanoinfer.gif",
+    code: "https://github.com/koralkulacoglu/nanoInfer",
+  },
+  {
     name: "FIX Exchange",
     stack: "C++ · AWS",
     line: "A persistent equity exchange using FIX 4.2 over TCP",
