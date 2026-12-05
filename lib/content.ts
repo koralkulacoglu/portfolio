@@ -1,26 +1,7 @@
 export const links = [
-  { label: "resume", href: "/Koral_Resume.pdf" },
   { label: "github", href: "https://github.com/koralkulacoglu" },
   { label: "linkedin", href: "https://linkedin.com/in/koralkulacoglu" },
-  { label: "email", href: "mailto:kulacoglukoral@gmail.com" },
-];
-
-export type Job = {
-  company: string;
-  logo: string;
-  what?: string;
-  when: string;
-  incoming?: boolean;
-};
-
-export const jobs: Job[] = [
-  { company: "Google", logo: "google", what: "searching for a host team (:", when: "Summer 2027", incoming: true },
-  { company: "Baseten", logo: "baseten", what: "LLM inference performance", when: "Winter 2027", incoming: true },
-  { company: "Waterloo Systems & Networking Group", logo: "waterloo", what: "kernel RPC scheduling", when: "Fall 2026" },
-  { company: "Coinbase", logo: "coinbase", what: "risk infrastructure for cross-margin trading", when: "Summer 2026" },
-  { company: "BitGo", logo: "bitgo", what: "static analysis for supply chain security", when: "Fall 2025" },
-  { company: "AtoB", logo: "atob", what: "data pipelines for lead scoring", when: "Winter 2025" },
-  { company: "D2L", logo: "d2l", what: "multi-agent simulation for course QA", when: "Summer 2024" },
+  { label: "resume", href: "/Koral_Resume.pdf" },
 ];
 
 export type Project = {
@@ -164,13 +145,6 @@ export const projects: Project[] = [
     code: "https://github.com/koralkulacoglu/CompetitiveProgramming",
   },
 ];
-
-
-export const webring = {
-  home: "https://se-webring.xyz",
-  prev: "https://seanyang.ca/",
-  next: "https://www.ekpraveen.ca/",
-};
 
 export const slug = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
