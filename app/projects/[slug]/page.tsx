@@ -121,12 +121,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           <span className="text-faint">{p.stack}</span>
           {p.code && (
             <a href={p.code} target="_blank" rel="noreferrer" className="link">
-              code ↗
+              code
             </a>
           )}
           {p.live && (
             <a href={p.live} target="_blank" rel="noreferrer" className="link">
-              {p.live.includes("devpost") ? "devpost ↗" : p.live.includes("youtube") ? "video ↗" : "site ↗"}
+              {p.live.includes("devpost") ? "devpost" : p.live.includes("youtube") ? "video" : "site"}
             </a>
           )}
         </p>
