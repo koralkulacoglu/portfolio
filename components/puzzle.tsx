@@ -30,7 +30,6 @@ type PuzzleData = {
 };
 
 type Status = "loading" | "watch" | "play" | "wrong" | "solved" | "revealed";
-type LogEntry = { san: string; white: boolean; num: number };
 
 const STORE = "solved-puzzles";
 const CURRENT = "current-puzzle";
@@ -61,53 +60,26 @@ function parseUci(uci: string) {
   };
 }
 
-function formatClock(sec: number) {
-  if (sec < 20) return `0:${sec.toFixed(1).padStart(4, "0")}`;
-  const s = Math.floor(sec);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+/** A stable pick, per puzzle, of whether to give a clue: roughly half of them get one. */
+function clue(p: PuzzleData) {
+  let h = 0;
+  for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  if (h % 2) return null;
+  return p.mateIn ? `mate in ${p.mateIn}` : "find the winning line";
 }
 
-function PlayerBar({
-  name,
-  rating,
-  color,
-  right,
-}: {
-  name: string;
-  rating?: number;
-  color?: "white" | "black";
-  right?: React.ReactNode;
-}) {
-  return (
-    <div className="flex h-8 items-center justify-between font-mono text-[12px]">
-      <span className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className="size-2.5 rounded-full border border-faint"
-          style={{ background: color === "white" ? "var(--pc-white)" : "var(--pc-black)" }}
-        />
-        <span className="text-ink">{name}</span>
-        {rating && <span className="text-faint">{rating}</span>}
-      </span>
-      {right}
-    </div>
-  );
-}
-
-function aftermath(p: PuzzleData) {
-  if (p.found) return null;
+/** What happened at this point in the real game, kept to one short line. */
+function inGame(p: PuzzleData) {
+  if (p.found) return "I found this in the game";
   const tail =
     p.result === "win"
-      ? " and won anyway"
+      ? "won anyway"
       : p.result === "draw"
-        ? " and drew"
+        ? "drew"
         : p.end === "outoftime"
-          ? " and lost on time"
-          : " and lost";
-  return `In the game I played ${p.played}${tail}.`;
+          ? "lost on time"
+          : "lost";
+  return `I played ${p.played} and ${tail}`;
 }
 
 export function Puzzle() {
@@ -119,8 +91,7 @@ export function Puzzle() {
   const [selected, setSelected] = useState<Square | null>(null);
   const [hint, setHint] = useState(false);
   const [wrongSq, setWrongSq] = useState<string | null>(null);
-  const [log, setLog] = useState<LogEntry[]>([]);
-  const [solved, setSolved] = useState<string[]>([]);
+  const [plies, setPlies] = useState(0);
   const [animate, setAnimate] = useState(false);
 
   const game = useRef(new Chess());
@@ -135,12 +106,10 @@ export function Puzzle() {
 
   const play = useCallback((uci: string) => {
     const g = game.current;
-    const white = g.turn() === "w";
-    const num = g.moveNumber();
     const m = g.move(parseUci(uci));
     setFen(g.fen());
     setLastMove([m.from, m.to]);
-    setLog((l) => [...l, { san: m.san, white, num }]);
+    setPlies((n) => n + 1);
     return m;
   }, []);
 
@@ -154,7 +123,7 @@ export function Puzzle() {
     setSelected(null);
     setHint(false);
     setWrongSq(null);
-    setLog([]);
+    setPlies(0);
     setStatus("watch");
     setAnimate(false);
     later(() => setAnimate(true), 100);
@@ -172,7 +141,6 @@ export function Puzzle() {
       .then((r) => r.json())
       .then((data: PuzzleData[]) => {
         const done = readSolved();
-        setSolved(done);
         setPuzzles(data);
         let current = -1;
         try {
@@ -195,14 +163,11 @@ export function Puzzle() {
   }, [p, load]);
 
   const markSolved = (id: string) => {
-    setSolved((s) => {
-      if (s.includes(id)) return s;
-      const next = [...s, id];
-      try {
-        localStorage.setItem(STORE, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    const s = readSolved();
+    if (s.includes(id)) return;
+    try {
+      localStorage.setItem(STORE, JSON.stringify([...s, id]));
+    } catch {}
   };
 
   const tryMove = (from: Square, to: Square): boolean => {
@@ -318,57 +283,37 @@ export function Puzzle() {
     else setSelected(null);
   };
 
-  const side = p?.color === "white" ? "White" : "Black";
-  let prompt: React.ReactNode = "Loading…";
+  let message: React.ReactNode = "Loading…";
   if (p) {
-    const goal = p.mateIn ? `mate in ${p.mateIn}` : "the winning line";
-    if (status === "solved") prompt = <span className="text-accent">Solved.</span>;
-    else if (status === "revealed") prompt = "Here's the line.";
-    else if (status === "wrong") prompt = <span className="text-accent">Not that one.</span>;
-    else if (log.length > 0) prompt = "Good. Keep going.";
+    if (status === "solved") message = "Solved";
+    else if (status === "revealed") message = inGame(p);
+    else if (status === "wrong") message = "Not that one";
+    else if (plies > 0) message = "Good, keep going";
+    else if (idx === 0)
+      message = (
+        <>
+          Puzzle{" "}
+          <Link href="/projects/chess-puzzle-maker" className="link">
+            generated
+          </Link>{" "}
+          from one of my games
+        </>
+      );
     else {
-      const did = `I ${p.found ? "found" : "missed"} ${goal}.`;
-      prompt =
-        idx === 0 ? (
-          <>
-            I wrote{" "}
-            <Link href="/projects/chess-puzzle-maker" className="link">
-              a script
-            </Link>{" "}
-            that turns my games into puzzles. Can you find {goal} as {p.color}?
-          </>
-        ) : (
-          `${side} to play. ${did}`
-        );
+      const side = p.color === "white" ? "White" : "Black";
+      message = clue(p) ? `${side} to play, ${clue(p)}` : `${side} to play`;
     }
   }
 
-  const month = p
-    ? new Date(p.date + "T12:00:00").toLocaleString("en", { month: "short", year: "numeric" })
-    : "";
+  const done = status === "solved" || status === "revealed";
 
   return (
     <div>
-      <div className="mb-4 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-faint">
-        <h2 className="tracking-normal">{p && `${idx + 1} / ${puzzles!.length}`}</h2>
-        <div className="flex gap-1 normal-case tracking-normal">
-          <button onClick={() => go(-1)} className="px-1.5 text-[14px] hover:text-accent" aria-label="Previous puzzle">
-            ←
-          </button>
-          <button onClick={() => go(1)} className="px-1.5 text-[14px] hover:text-accent" aria-label="Next puzzle">
-            →
-          </button>
-        </div>
-      </div>
-
-      <PlayerBar
-        name="Opponent"
-        rating={p?.opp}
-        color={p ? (p.color === "white" ? "black" : "white") : undefined}
-        right={p && <span className="text-faint">{p.speed} · {month}</span>}
-      />
-
-      <div className={`overflow-hidden rounded-[3px] border border-rule ${status === "wrong" ? "nudge" : ""}`}>
+      {/* The board shrinks on short screens so the whole home page fits without scrolling. */}
+      <div
+        className={`mx-auto aspect-square ${status === "wrong" ? "nudge" : ""}`}
+        style={{ width: "min(100%, max(13rem, 100svh - 16.75rem))" }}
+      >
         <Chessboard
           options={{
             id: "puzzle",
@@ -399,10 +344,7 @@ export function Puzzle() {
             },
             lightSquareStyle: { backgroundColor: "var(--sq-light)" },
             darkSquareStyle: { backgroundColor: "var(--sq-dark)" },
-            lightSquareNotationStyle: { color: "var(--sq-dark)" },
-            darkSquareNotationStyle: { color: "var(--sq-light)" },
-            alphaNotationStyle: { fontSize: "10px", position: "absolute", bottom: 1, right: 3, userSelect: "none", fontFamily: "var(--font-mono)" },
-            numericNotationStyle: { fontSize: "10px", position: "absolute", top: 2, left: 3, userSelect: "none", fontFamily: "var(--font-mono)" },
+            showNotation: false,
             dropSquareStyle: { boxShadow: "inset 0 0 0 2px var(--accent)" },
             draggingPieceGhostStyle: { opacity: 0.35 },
             squareStyles,
@@ -414,54 +356,43 @@ export function Puzzle() {
         />
       </div>
 
-      <PlayerBar
-        name="Koral"
-        rating={p?.me}
-        color={p?.color}
-        right={
-          p?.clock != null && (
-            <span
-              className="rounded-[3px] border border-rule px-1.5 py-px tabular-nums text-muted"
-              title="My clock at this moment"
-            >
-              {formatClock(p.clock)}
-            </span>
-          )
-        }
-      />
+      <p className="mt-3 min-h-[1.65em] text-[1.1rem] leading-relaxed" aria-live="polite">
+        {message}
+      </p>
 
-      <p className="mt-3 min-h-[1.6em] text-[1.15rem]">{prompt}</p>
-
-      {log.length > 0 && (
-        <p className="mt-1 font-mono text-[12px] leading-relaxed text-muted">
-          {log.map((e, i) => (
-            <span key={i}>
-              {e.white ? `${e.num}. ` : i === 0 ? `${e.num}… ` : ""}
-              {e.san}{" "}
-            </span>
-          ))}
-        </p>
-      )}
-
-      {p && !p.found && (status === "solved" || status === "revealed") && (
-        <p className="mt-1 text-[0.98rem] text-muted">{aftermath(p)}</p>
-      )}
-
-      <div className="mt-4 flex items-center justify-between gap-4 border-t border-rule pt-3 font-mono text-[12px]">
-        <div className="flex gap-4">
-          {status === "solved" || status === "revealed" ? (
+      <div className="mt-3 flex flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-muted">
+          {done ? (
             <>
-              <button className="link" onClick={() => go(1)}>next puzzle</button>
-              <button className="link text-muted" onClick={() => p && load(p)}>retry</button>
+              <button className="link" onClick={() => go(1)}>
+                next puzzle
+              </button>
+              <button className="link" onClick={() => p && load(p)}>
+                try again
+              </button>
             </>
           ) : (
             <>
-              <button className="link" onClick={() => setHint(true)} disabled={status !== "play"}>hint</button>
-              <button className="link" onClick={reveal} disabled={status !== "play"}>show line</button>
+              <button className="link disabled:opacity-50" onClick={() => setHint(true)} disabled={status !== "play"}>
+                hint
+              </button>
+              <button className="link disabled:opacity-50" onClick={reveal} disabled={status !== "play"}>
+                show line
+              </button>
             </>
           )}
-        </div>
-        <span className="text-faint">{solved.length} solved</span>
+        {puzzles && (
+          <div className="flex items-baseline gap-x-2 tabular-nums">
+            <button onClick={() => go(-1)} className="px-1 transition-colors hover:text-accent" aria-label="Previous puzzle">
+              ←
+            </button>
+            <span className="text-faint">
+              {idx + 1} of {puzzles.length}
+            </span>
+            <button onClick={() => go(1)} className="px-1 transition-colors hover:text-accent" aria-label="Next puzzle">
+              →
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
