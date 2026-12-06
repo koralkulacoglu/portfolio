@@ -285,8 +285,7 @@ export function Puzzle() {
 
   let message: React.ReactNode = "Loading…";
   if (p) {
-    if (status === "solved") message = "Solved";
-    else if (status === "revealed") message = inGame(p);
+    if (status === "solved" || status === "revealed") message = inGame(p);
     else if (status === "wrong") message = "Not that one";
     else if (plies > 0) message = "Good, keep going";
     else if (idx === 0)
