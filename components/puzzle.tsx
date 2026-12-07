@@ -209,6 +209,8 @@ export function Puzzle() {
     if (mate || step.current >= p.solution.length) {
       setStatus("solved");
       markSolved(p.id);
+      // Give the game note time to be read, then move on. Loading any puzzle clears this timer.
+      later(() => go(1), 3000);
       return true;
     }
 
