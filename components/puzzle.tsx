@@ -302,11 +302,11 @@ export function Puzzle() {
     else if (idx === 0)
       message = (
         <>
-          Puzzle{" "}
+          Try this puzzle{" "}
           <Link href="/projects/chess-puzzle-maker" className="link">
             generated
           </Link>{" "}
-          from one of my games
+          from my games
         </>
       );
     else {
