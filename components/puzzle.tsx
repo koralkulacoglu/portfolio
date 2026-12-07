@@ -32,6 +32,7 @@ type PuzzleData = {
 type Status = "loading" | "watch" | "play" | "wrong" | "solved" | "revealed";
 
 const STORE = "solved-puzzles";
+const FADE_MS = 150;
 const CURRENT = "current-puzzle";
 
 const pieces: PieceRenderObject = Object.fromEntries(
@@ -93,6 +94,8 @@ export function Puzzle() {
   const [wrongSq, setWrongSq] = useState<string | null>(null);
   const [plies, setPlies] = useState(0);
   const [animate, setAnimate] = useState(false);
+  const [fading, setFading] = useState(true);
+  const [orientation, setOrientation] = useState<"white" | "black">("white");
 
   const game = useRef(new Chess());
   const step = useRef(0);
@@ -116,24 +119,30 @@ export function Puzzle() {
   const load = useCallback((pz: PuzzleData) => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    game.current = new Chess(pz.fenBefore);
-    step.current = 0;
-    setFen(pz.fenBefore);
-    setLastMove(null);
     setSelected(null);
     setHint(false);
     setWrongSq(null);
     setPlies(0);
     setStatus("watch");
-    setAnimate(false);
-    later(() => setAnimate(true), 100);
+    // Fade the old board out, swap position and side while it's hidden, then fade back in.
+    setFading(true);
     later(() => {
-      const g = game.current;
-      const m = g.move(parseUci(pz.lastMove));
-      setFen(g.fen());
-      setLastMove([m.from, m.to]);
-      setStatus("play");
-    }, 600);
+      game.current = new Chess(pz.fenBefore);
+      step.current = 0;
+      setAnimate(false);
+      setFen(pz.fenBefore);
+      setOrientation(pz.color);
+      setLastMove(null);
+      setFading(false);
+      later(() => setAnimate(true), 100);
+      later(() => {
+        const g = game.current;
+        const m = g.move(parseUci(pz.lastMove));
+        setFen(g.fen());
+        setLastMove([m.from, m.to]);
+        setStatus("play");
+      }, 600);
+    }, FADE_MS);
   }, []);
 
   useEffect(() => {
@@ -311,13 +320,13 @@ export function Puzzle() {
   return (
     <div>
       <div
-        className={`aspect-square w-full ${status === "wrong" ? "nudge" : ""}`}
+        className={`aspect-square w-full transition-opacity duration-150 motion-reduce:transition-none ${fading ? "opacity-0" : ""} ${status === "wrong" ? "nudge" : ""}`}
       >
         <Chessboard
           options={{
             id: "puzzle",
             position: fen,
-            boardOrientation: p?.color ?? "white",
+            boardOrientation: orientation,
             pieces,
             animationDurationInMs: 220,
             showAnimations: animate,
